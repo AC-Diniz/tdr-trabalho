@@ -1,10 +1,11 @@
+name: relatorio.yaml
+
 on:
   push:
     branches: [trabalho]
   pull_request:
   workflow_dispatch:
 
-name: relatorio.yaml
 
 permissions: read-all
 
