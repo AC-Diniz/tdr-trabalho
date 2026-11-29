@@ -147,7 +147,7 @@ resumo_categoria |>
 
 ```
 
-Como ilustram a @fig-categorias e a @tbl-resumo-cat, a categoria `r extremos_categorias$cat_maior` apresenta a maior média da medida relativa entre as unidades, enquanto a categoria `r extremos_categorias$cat_menor` registra a menor média.
+Como ilustram a @fig-categorias e a @tbl-resumo-cat, a categoria `r extremos_categoria$cat_maior` apresenta a maior média da medida relativa entre as unidades, enquanto a categoria `r extremos_categoria$cat_menor` registra a menor média.
 
 # As tabelas da Lista 03
 A @tbl-resumo-unidade e a @tbl-tabela-apresentacao apresentam os indicadores consolidados por unidade hospitalar e o panorama geral da região. O total geral de internações registradas no período de 2023 a 2025 foi de `r format(sum(resumo_unidade$total_ano), big.mark = ".", decimal.mark = ",")`.
