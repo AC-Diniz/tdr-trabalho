@@ -9,7 +9,7 @@ ler_cadastro <- function(caminho) {
       codigo = col_character(),
       nome = col_character(),
       natureza = col_character(),
-      leitors = col_double()
+      leitos = col_double()
     ),
     na = c("", "NA", "N/A")
   )
