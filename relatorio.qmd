@@ -1,0 +1,182 @@
+---
+title: "Internações nos hospitais de uma região de saúde Unidade de observação: hospital"
+subtitle: "Relatório de internações"
+author: Ananda Cristina Diniz
+lang: pt-BR
+format: 
+  html:
+    embed-resources: true
+    code-fold: false
+    toc: true
+    toc-title: "Índice"
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+# Carregando os pacotes
+library(targets)
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+library(knitr)
+
+# Carregando os alvos do taregts
+tar_load(c(
+  cadastro,
+  tabela_completa,
+  conferencia,
+  resumo_unidade,
+  resumo_categoria,
+  tabela_apresentacao,
+  unidade_sem_medicao,
+  dados_sazonalidade,
+  resumo_sazonalidade,
+  dados_2023,
+  dados_2025,
+  variacao_media_relativa,
+  extremos_categoria
+  ))
+
+```
+
+
+# Dados
+Os dados utilizados para essa análise são referentes a internações hospitalares de uma determinada região de saúde específica. O cadastro de unidades é composto por `r nrow(cadastro)` hospitais distribuidos entre as naturezas pública, filantrópica e privada. Os dados são simulados, sorteados para login pessoal para a realização do trabalho.
+
+A unidade sem medição identificada no cadastro corresponde ao hospital `r unidade_sem_medicao$nome` (`r unidade_sem_medicao$codigo`), que não registrou atividade no período avaliado. A @tbl-conferencia faz a validação da integridade dos dados em comparação com o documento `LEIA-ME.txt`.
+
+```{r}
+#| label: tbl-conferencia
+#| tbl-cap: "Tabela de conferência das bases anuais de internações"
+
+conferencia |>
+  knitr::kable(
+    col.names = c("Ano", "Número de Linhas", "Meses sem Registro", "Soma de Internações"),
+    format.args = list(big.mark = ".", decimal.mark = ",")
+  )
+```
+
+**Tratamento dos valores ausentes:** Os meses sem registros (identificados como `-` ou `NA`) foram substituídos por zero (`0`), assumindo que a ausência de notificação equivale a um mês não medido. Essa escolha altera a coluna `media_relativa` (a do HO06 cai de 4,13 para 3,67), mas não afeta a contagem das unidades ou identificação de categorias, nem o `total_ano`.
+
+# Sazonalidade
+A análise da sazonalidade permite a observação do comportamento médio das internações ao longo dos meses do ano, conforme ilustrado no @fig-sazonalidade.
+
+```{r}
+#| label: fig-sazonalidade
+#| fig-cap: "Evolução mensal da média da medida relativa por ano"
+
+dados_sazonalidade |>
+  ggplot(aes(x = mes, y = media_mensal, group = ano, color = factor(ano))) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  labs(
+    x = "Mês",
+    y = "Média da Medida Relativa",
+    color = "Ano"
+  ) +
+  theme_minimal()
+
+```
+
+Como se observa na @fig-sazonalidade, `r resumo_sazonalidade$mes_maior` apresenta a maior média global da medida relativa, enquanto `r resumo_sazonalidade$mes_menor` registra a menor média do período.
+
+
+# Variações entre 2023 e 2025
+Para avaliar a evolução temporal do período, a @tbl-2023 e a @tbl-2025 detalham o panorama de internações e a medida relativa para cada ano (2023 e 2025)
+
+```{r}
+#| label: tbl-2023
+#| tbl-cap: "Indicadores por categoria em 2023"
+
+dados_2023 |>
+  mutate(media_relativa = round(media_relativa, 2)) |>
+  knitr::kable(
+    col.names = c("Natureza", "Nº de Unidades", "Total de Internações", "Média Relativa"),
+    format.args = list(big.mark = ".", decimal.mark = ",")
+  )
+
+```
+
+```{r}
+#| label: tbl-2025
+#| tbl-cap: "Indicadores por categoria em 2025"
+
+dados_2025 |>
+  mutate(media_relativa = round(media_relativa, 2)) |>
+  knitr::kable(
+    col.names = c("Natureza", "Nº de Unidades", "Total de Internações", "Média Relativa"),
+    format.args = list(big.mark = ".", decimal.mark = ",")
+  )
+
+```
+
+Entre o primeiro ano (2023) e o último (2025), a média da medida relativa apresentou uma variação percentual de `r format(round(variacao_media_relativa, 2), decimal.mark = ",")`%. A comparação usa a média da medida relativa em vez do total absoluto porque a média pondera adequadamente a taxa por leito, permitindo uma comparação de todos os hospitais em igualdade de condições, mostrando de forma justa como a carga de atendimento realmente mudou ao longo do tempo. E a média evita distorções causadas pela variação no número de meses sem registro entre os anos.
+
+# Diferenças entre categorias
+As unidades hospitalares têm naturezas distintas, o que impacta a distribuição da carga de internações por leito ao longo do período analisado, como mostra a @fig-categorias e resume a @tbl-resumo-cat.
+
+```{r}
+#| label: fig-categorias
+#| fig-cap: "Distribuição da medida relativa por categoria hospitalar"
+
+tabela_completa |>
+  ggplot(aes(x = natureza, y = medida_relativa, fill = natureza)) +
+  geom_boxplot(alpha = 0.7) +
+  labs(
+    x = "Natureza da Unidade",
+    y = "Medida Relativa (Internações / Leitos)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+``` 
+
+```{r}
+#| label: tbl-resumo-cat
+#| tbl-cap: "Resumo das médias da medida relativa por categoria hospitalar"
+
+resumo_categoria |>
+  mutate(media_relativa = round(media_relativa, 2)) |>
+  knitr::kable(
+    col.names = c("Natureza", "Nº de Unidades", "Total Anual", "Média Relativa"),
+    format.args = list(big.mark = ".", decimal.mark = ",")
+  )
+
+```
+
+Como ilustram a @fig-categorias e a @tbl-resumo-cat, a categoria `r extremos_categoria$cat_maior` apresenta a maior média da medida relativa entre as unidades, enquanto a categoria `r extremos_categoria$cat_menor` registra a menor média.
+
+# As tabelas da Lista 03
+A @tbl-resumo-unidade e a @tbl-tabela-apresentacao apresentam os indicadores consolidados por unidade hospitalar e o panorama geral da região. O total geral de internações registradas no período de 2023 a 2025 foi de `r format(sum(resumo_unidade$total_ano), big.mark = ".", decimal.mark = ",")`.
+
+## Desempenho por unidade
+```{r}
+#| label: tbl-resumo-unidade
+#| tbl-cap: "Desempenho consolidado por unidade hospitalar"
+
+resumo_unidade |>
+  mutate(
+    media_relativa = round(media_relativa, 2)
+  ) |>
+  knitr::kable(
+    col.names = c("Código", "Nome da Unidade", "Natureza", "Meses com Registro", "Total do Ano", "Média Relativa"),
+    format.args = list(big.mark = ".", decimal.mark = ",")
+  )
+
+```
+
+## Desempenho por categoria e ano
+```{r}
+#| label: tbl-tabela-apresentacao
+#| tbl-cap: "Total de internações por categoria e ano (2023 a 2025)"
+
+tabela_apresentacao |>
+  knitr::kable(
+    col.names = c("Natureza", "2023", "2024", "2025"),
+    format.args = list(big.mark = ".", decimal.mark = ",")
+  )
+```
+
