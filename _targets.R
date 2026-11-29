@@ -25,7 +25,7 @@ list(
   tar_target(cadastro, ler_cadastro(arq_cadastro)),
   tar_target(
     internacoes_empilhadas,
-    empilhar_internacoes(arq_2023, arq_2024, ar1_2025)
+    empilhar_internacoes(arq_2023, arq_2024, arq_2025)
   ),
   
   # Tabela completa (longa, com tratamento de NAs, junção e medida relativa)
